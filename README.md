@@ -1,6 +1,6 @@
 # GridWatch GH Backend
 
-GridWatch GH is a REST API for the Community Power Outage Log & Backup Planner. This backend contains the Phase B0 Express foundation, the Phase B1 PostgreSQL connectivity and schema layer, and Phase B2 authentication and user profile management.
+GridWatch GH is a REST API for the Community Power Outage Log & Backup Planner. This backend contains the Phase B0 Express foundation, the Phase B1 PostgreSQL connectivity and schema layer, Phase B2 authentication and user profile management, Phase B3 outage/community features, and Phase B4 safety tips/bookmarks.
 
 ## Technology stack
 
@@ -217,6 +217,89 @@ title and category inside one transaction. Existing rows are skipped and
 never updated, so later manual edits are preserved. Any failure rolls back the
 whole seed transaction, and the PostgreSQL pool is closed when the command
 finishes. The seed command is manual and is not run during application startup.
+
+## Phase B4 safety tips and bookmarks
+
+Public tips contain only published records and use the standard pagination
+envelope. `category` is normalized to uppercase, `search` performs a literal
+case-insensitive substring search over title and content, and `page`/`limit`
+default to `1`/`20` with a maximum limit of `100`.
+
+### List published tips
+
+```http
+GET /api/tips?category=safety&search=generator&page=1&limit=20
+```
+
+```json
+{
+  "data": {
+    "items": [
+      {
+        "id": 5,
+        "title": "Operate Backup Power in a Safe Location",
+        "content": "Keep fuel-burning generators outdoors...",
+        "category": "BACKUP_POWER",
+        "isOfficial": false,
+        "publishedAt": "2026-12-20T10:00:00.000Z"
+      }
+    ],
+    "pagination": {
+      "page": 1,
+      "limit": 20,
+      "totalItems": 1,
+      "totalPages": 1
+    }
+  }
+}
+```
+
+### Retrieve my bookmarks
+
+```http
+GET /api/tips/bookmarks?page=1&limit=20
+Authorization: Bearer <jwt-token>
+```
+
+This returns only published tips bookmarked by the authenticated user and adds
+`bookmarkedAt` to each public tip item. A user with no visible bookmarks gets
+an empty `items` array and zero pagination totals.
+
+### Create a bookmark
+
+```http
+POST /api/tips/5/bookmark
+Authorization: Bearer <jwt-token>
+```
+
+The server owns the user ID and bookmark timestamp. A successful request
+returns HTTP `201`:
+
+```json
+{
+  "data": {
+    "tipId": 5,
+    "bookmarked": true,
+    "isOfficial": false,
+    "bookmarkedAt": "2026-12-20T12:00:00.000Z"
+  }
+}
+```
+
+The tip must exist and be published. Repeating the same bookmark returns
+`409 CONFLICT`; missing or unpublished tips return `404 NOT_FOUND`.
+
+### Remove a bookmark
+
+```http
+DELETE /api/tips/5/bookmark
+Authorization: Bearer <jwt-token>
+```
+
+The deletion is scoped to the authenticated user and does not remove the tip.
+Successful deletion returns HTTP `204 No Content` with an empty body, including
+when the tip was unpublished after the bookmark was created. A missing
+bookmark returns `404 NOT_FOUND`.
 
 ## Phase B1 database design
 
