@@ -113,6 +113,80 @@ Content-Type: application/json
 
 The response uses the same `data` envelope and returns the updated safe profile. Display strings are trimmed and validated against the PostgreSQL schema. The database `updated_at` trigger supplies the update timestamp.
 
+## Phase B3 outage reporting and community features
+
+The outage API implements four endpoints. Report submission, confirmation, and
+area summaries require a JWT for either a `user` or `admin`; the public feed is
+available without authentication. Successful JSON responses use the contract's
+`{ "data": ... }` envelope and validation/business failures use
+`{ "error": { "code", "message" } }`.
+
+### Submit a report
+
+```http
+POST /api/outages
+Authorization: Bearer <jwt-token>
+Content-Type: application/json
+```
+
+```json
+{
+  "city": "Accra",
+  "neighborhood": "Madina",
+  "status": "OUTAGE",
+  "estimatedDurationMinutes": 120,
+  "notes": "Power went off after heavy rain."
+}
+```
+
+`status` must be `POWER_ON`, `OUTAGE`, or `LOW_VOLTAGE`. At least one of
+`estimatedDurationMinutes` and non-empty `notes` is required. The server owns
+the reporter, timestamp, confirmation count, verification status, and removal
+state.
+
+### Public feed
+
+```http
+GET /api/outages?city=Accra&status=OUTAGE&since=2026-12-20T00:00:00.000Z&page=1&limit=20
+```
+
+The feed supports case-insensitive city and neighborhood filters, canonical
+status filtering, an ISO 8601 `since` filter, and pagination. It excludes
+soft-deleted reports and returns a privacy-conscious reporter display name.
+
+### Confirm a recent report
+
+```http
+POST /api/outages/42/confirm
+Authorization: Bearer <jwt-token>
+```
+
+The authenticated profile must have a complete area matching the report, must
+not be the original reporter, and may confirm only a non-removed report from
+the previous 24 hours once. A successful response is:
+
+```json
+{
+  "data": {
+    "outageId": 42,
+    "confirmed": true,
+    "communityConfirmationCount": 4
+  }
+}
+```
+
+### Recent area summary
+
+```http
+GET /api/outages/summary?limit=20
+Authorization: Bearer <jwt-token>
+```
+
+The summary always uses the authenticated user's current profile area and the
+previous 24 hours. It returns the latest status and timestamp, counts for all
+three statuses across the complete window, and a newest-first limited report
+list. Client-supplied area overrides are rejected.
+
 ## Commands
 
 ```bash

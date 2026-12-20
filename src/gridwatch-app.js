@@ -3,7 +3,7 @@ const cors = require('cors');
 const helmet = require('helmet');
 
 const { gridwatchConfig } = require('./config/gridwatch-env');
-const { gridwatchQuery } = require('./config/gridwatch-db');
+const { gridwatchPool, gridwatchQuery } = require('./config/gridwatch-db');
 const {
   gridwatchErrorHandler,
   gridwatchNotFoundHandler,
@@ -11,15 +11,19 @@ const {
 const createGridwatchHealthRouter = require('./routes/gridwatch-health');
 const createGridwatchAuthRouter = require('./routes/gridwatch-auth');
 const createGridwatchProfileRouter = require('./routes/gridwatch-profiles');
+const createGridwatchOutageRouter = require('./routes/gridwatch-outages');
 
 function createGridwatchApp({
   databaseCheck,
   databaseQuery = gridwatchQuery,
+  databasePool = gridwatchPool,
   authService,
   registrationLimiter,
   loginLimiter,
   profileService,
   profileAuthMiddleware,
+  outageService,
+  outageAuthMiddleware,
   trustProxyHops = gridwatchConfig.trustProxyHops,
 } = {}) {
   const app = express();
@@ -55,6 +59,12 @@ function createGridwatchApp({
     query: databaseQuery,
     profileService,
     authMiddleware: profileAuthMiddleware,
+  }));
+  app.use('/api', createGridwatchOutageRouter({
+    query: databaseQuery,
+    pool: databasePool,
+    outageService,
+    authMiddleware: outageAuthMiddleware || profileAuthMiddleware,
   }));
 
   app.use(gridwatchNotFoundHandler);
