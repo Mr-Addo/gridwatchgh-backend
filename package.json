@@ -1,0 +1,40 @@
+{
+  "name": "gridwatchgh-backend",
+  "version": "1.0.0",
+  "description": "REST API and PostgreSQL backend for GridWatch GH",
+  "main": "src/gridwatch-server.js",
+  "scripts": {
+    "test": "node --test",
+    "start": "node src/gridwatch-server.js",
+    "dev": "node --watch src/gridwatch-server.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Mr-Addo/gridwatchgh-backend.git"
+  },
+  "keywords": [],
+  "author": "Jason Kweinor Addo",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Mr-Addo/gridwatchgh-backend/issues"
+  },
+  "homepage": "https://github.com/Mr-Addo/gridwatchgh-backend#readme",
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
+    "jsonwebtoken": "^9.0.3",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "supertest": "^7.3.2"
+  },
+  "engines": {
+    "node": "24.x"
+  },
+  "private": true
+}
