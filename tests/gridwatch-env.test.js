@@ -52,6 +52,7 @@ test('invalid NODE_ENV configuration fails during environment loading', () => {
 test('missing production CORS_ORIGINS fails during environment loading', () => {
   const result = loadConfigInIsolatedProcess({
     NODE_ENV: 'production',
+    DATABASE_URL: 'postgresql://gridwatch_dev:fictional-password@localhost:5432/gridwatchgh',
     CORS_ORIGINS: undefined,
   });
 
@@ -93,4 +94,40 @@ test('NODE_ENV is trimmed and normalized to lowercase', () => {
 
   assert.equal(result.status, 0, result.stderr);
   assert.equal(JSON.parse(result.stdout).nodeEnv, 'test');
+});
+
+test('DATABASE_URL may be omitted in isolated test configuration', () => {
+  const result = loadConfigInIsolatedProcess({ DATABASE_URL: undefined });
+
+  assert.equal(result.status, 0, result.stderr);
+  assert.doesNotMatch(result.stdout, /DATABASE_URL/);
+});
+
+test('DATABASE_URL is required outside the test environment', () => {
+  const result = loadConfigInIsolatedProcess({
+    NODE_ENV: 'development',
+    DATABASE_URL: undefined,
+  });
+
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /DATABASE_URL must be configured outside the test environment/);
+});
+
+test('DATABASE_URL accepts PostgreSQL connection URLs without exposing the value in validation errors', () => {
+  const result = loadConfigInIsolatedProcess({
+    DATABASE_URL: 'postgresql://gridwatch_dev:placeholder@localhost:5432/gridwatchgh',
+  });
+
+  assert.equal(result.status, 0, result.stderr);
+  assert.doesNotMatch(result.stdout, /placeholder|gridwatch_dev/);
+});
+
+test('DATABASE_URL rejects non-PostgreSQL URLs', () => {
+  const result = loadConfigInIsolatedProcess({
+    DATABASE_URL: 'mysql://user:password@localhost:3306/gridwatchgh',
+  });
+
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /DATABASE_URL must be a valid PostgreSQL connection URL/);
+  assert.doesNotMatch(result.stderr, /password/);
 });

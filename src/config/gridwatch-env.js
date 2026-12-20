@@ -93,8 +93,37 @@ function parseCorsOrigins(value, nodeEnv) {
   return [...new Set(origins.map(normalizeCorsOrigin))];
 }
 
+function parseDatabaseUrl(value, nodeEnv) {
+  if (value === undefined || value.trim() === '') {
+    if (nodeEnv === 'test') {
+      return undefined;
+    }
+
+    throw new Error('DATABASE_URL must be configured outside the test environment.');
+  }
+
+  const databaseUrl = value.trim();
+  let parsedUrl;
+
+  try {
+    parsedUrl = new URL(databaseUrl);
+  } catch {
+    throw new Error('DATABASE_URL must be a valid PostgreSQL connection URL.');
+  }
+
+  if (!['postgres:', 'postgresql:'].includes(parsedUrl.protocol) ||
+      !parsedUrl.hostname ||
+      !parsedUrl.pathname ||
+      parsedUrl.pathname === '/') {
+    throw new Error('DATABASE_URL must be a valid PostgreSQL connection URL.');
+  }
+
+  return databaseUrl;
+}
+
 function loadGridwatchEnv() {
   const nodeEnv = parseNodeEnv(process.env.NODE_ENV);
+  parseDatabaseUrl(process.env.DATABASE_URL, nodeEnv);
 
   return Object.freeze({
     nodeEnv,
@@ -109,4 +138,5 @@ module.exports = {
   DEFAULT_CORS_ORIGINS,
   gridwatchConfig,
   loadGridwatchEnv,
+  parseDatabaseUrl,
 };
