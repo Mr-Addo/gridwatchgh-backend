@@ -9,6 +9,7 @@
 
 - [ ] **Verified examination requirement sections:** no examination marks are awarded or claimed in this document
 - [x] Phase B0 foundation, Phase B1 database, and Phase B2 backend authentication/profile requirements are implemented and locally verified.
+- [x] Phase B3 outage/community and Phase B4 safety-tip/bookmark backend requirements are implemented and locally verified; no examination marks are claimed.
 
 > Backend completion is distinct from end-to-end examination completion. Frontend integration and deployment evidence remain required; no examination marks are claimed here.
 
@@ -39,16 +40,45 @@ verification was completed on 2026-12-20. No examination marks are claimed.
 ### Section 3: Community Advisories, Tips & Verification — 15 marks
 
 - [x] **COM-01:** Confirm/upvote recent reports in the user's area — implemented and locally verified.
-- [ ] **COM-02:** Provide educational safety and energy-saving tips.
-- [ ] **COM-03:** Allow filtering helpful guides.
-- [ ] **COM-04:** Allow users to bookmark helpful guides.
+- [x] **COM-02:** Provide educational safety and energy-saving tips — implemented and locally verified.
+- [x] **COM-03:** Allow filtering helpful guides — implemented and locally verified.
+- [x] **COM-04:** Allow users to bookmark helpful guides — implemented and locally verified.
 - [x] **COM-05:** Display a summary of recent reports for the user's area — implemented and locally verified.
 
 Phase B3 implementation status: COM-01 and COM-05 are implemented through
 transaction-safe community confirmations and profile-scoped 24-hour summaries.
 Student-run automated, Thunder Client, and PostgreSQL verification was completed
 on 2026-12-20. COM-02 through COM-04 are outside the Phase B3 scope and remain
-unimplemented.
+unverified at the end of Phase B3.
+
+Phase B4 implementation status: COM-02 through COM-04 are implemented through
+the public published-tip feed, category/search filtering, authenticated
+bookmark retrieval, transaction-safe bookmark creation, and authenticated
+bookmark deletion. Isolated validator, route, service, and repository tests
+were added using injected database doubles. Student-executed automated, HTTP,
+and PostgreSQL verification completed on 2026-12-20; no examination marks are
+claimed.
+
+Phase B4 student verification record: `npm test` passed 82 tests with 0
+failures and 0 skipped; `npm audit` reported 0 vulnerabilities; and
+`git diff --check` reported no errors. Student HTTP checks covered public
+Battery search, missing-auth `401`, bookmark creation `201`, duplicate `409`,
+user-scoped bookmark retrieval, empty bookmark retrieval for another user,
+bookmark removal `204` with an empty body, repeated removal `404`, and an empty
+post-removal list. PostgreSQL checks confirmed zero remaining bookmarks for
+user 1/tip 1, the original tip remained published, and nine published tips
+across five categories with counts BACKUP_POWER (2), BATTERY_CARE (2),
+ENERGY_SAVING (2), OUTAGE_PLANNING (1), and SAFETY (2). These are
+student-executed results and do not claim frontend integration, deployment, or
+examination marks.
+
+Deferred non-blocking review findings: the isolated B4 tests assert SQL
+predicates and parameter forwarding rather than executing real PostgreSQL
+search semantics; direct two-user deletion-isolation coverage could be more
+explicit; and list-query failure-path tests could assert rollback/release
+cleanup. The supplied student HTTP and PostgreSQL evidence covers the key
+runtime behaviors, and no code change is required for these test-depth
+improvements.
 
 ### Section 4: Admin Moderation & Insights — 15 marks
 
@@ -80,7 +110,7 @@ This section records decisions made during implementation. It is intentionally s
 
 - [ ] **DEC-01:** Record the chosen backend module and folder structure.
 - [x] **DEC-01:** Record the chosen backend module and folder structure. Phase B3 follows the existing CommonJS repository/service/controller/validator/router structure.
-- [x] **DEC-02:** Record the API resource and endpoint structure. Phase B3 adds `POST /api/outages`, `GET /api/outages`, `POST /api/outages/:id/confirm`, and `GET /api/outages/summary`.
+- [x] **DEC-02:** Record the API resource and endpoint structure. Phase B3 adds `POST /api/outages`, `GET /api/outages`, `POST /api/outages/:id/confirm`, and `GET /api/outages/summary`; Phase B4 adds the public tips feed and authenticated bookmark retrieval, creation, and deletion under `/api/tips`.
 - [x] **DEC-03:** Record the database schema and relationship decisions. The Phase B1 schema defines users, outage reports, confirmations, safety tips, bookmarks, foreign keys, validation constraints, soft deletion, and query indexes; the student verified the migration and seed behavior manually.
 - [x] **DEC-04:** Record authentication, authorization, validation, and error-handling decisions. Documented in `AI_LOG.md` and locally verified.
 - [x] **DEC-05:** Record deployment, CORS, and environment-variable configuration decisions. CORS origins were normalized and production environment validation was strengthened following code review.
