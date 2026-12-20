@@ -7,20 +7,20 @@
 
 ## Progress Summary
 
-- [ ] **Verified examination requirement sections:** not awarded or claimed in this document
-- [x] Phase B0 foundation and Phase B1 database requirements and verification results are documented below.
+- [ ] **Verified examination requirement sections:** no examination marks are awarded or claimed in this document
+- [x] Phase B0 foundation, Phase B1 database, and Phase B2 backend authentication/profile requirements are implemented and locally verified.
 
-> No examination marks have been awarded or claimed. A requirement checkbox is checked only where the corresponding Phase B0 functionality has been implemented, tested, and verified. Later examination sections remain unchecked.
+> Backend completion is distinct from end-to-end examination completion. Frontend integration and deployment evidence remain required; no examination marks are claimed here.
 
 ## Examination Requirements
 
 ### Section 1: Accounts & Location Profiles — 15 marks
 
-- [ ] **ACC-01:** User registration.
-- [ ] **ACC-02:** User login.
-- [ ] **ACC-03:** Set city and suburb/neighborhood.
-- [ ] **ACC-04:** Set preferred backup power setup.
-- [ ] **ACC-05:** Edit user profile details.
+- [x] **ACC-01:** User registration — implemented and locally verified.
+- [x] **ACC-02:** User login — implemented and locally verified.
+- [x] **ACC-03:** Set city and suburb/neighborhood — implemented and locally verified.
+- [x] **ACC-04:** Set preferred backup power setup — implemented and locally verified.
+- [x] **ACC-05:** Edit user profile details — implemented and locally verified.
 
 ### Section 2: Outage & Power Status Feed — 15 marks
 
@@ -54,8 +54,8 @@
 
 - [x] **TECH-01:** Provide a Node.js and Express.js backend.
 - [x] **TECH-02:** Use PostgreSQL with the `pg` package for database access. Phase B1 verification confirmed the PostgreSQL 17 service, dedicated database/user, connection health check, migration runner, and safety-tip seed workflow.
-- [ ] **TECH-03:** Implement JWT authentication.
-- [x] **TECH-04:** Hash passwords using bcrypt. B0 verification confirmed successful hashing and password comparison; the authentication feature remains out of scope for this phase.
+- [x] **TECH-03:** Implement JWT authentication — implemented and locally verified.
+- [x] **TECH-04:** Hash passwords using native bcrypt (cost factor 12) — implemented and locally verified.
 - [ ] **TECH-05:** Provide an HTML, CSS, and vanilla JavaScript frontend.
 - [ ] **TECH-06:** Maintain separate GitHub repositories for the backend and frontend.
 - [ ] **TECH-07:** Deploy the backend and database on Render.
@@ -70,7 +70,7 @@ This section records decisions made during implementation. It is intentionally s
 - [ ] **DEC-01:** Record the chosen backend module and folder structure.
 - [ ] **DEC-02:** Record the API resource and endpoint structure.
 - [x] **DEC-03:** Record the database schema and relationship decisions. The Phase B1 schema defines users, outage reports, confirmations, safety tips, bookmarks, foreign keys, validation constraints, soft deletion, and query indexes; the student verified the migration and seed behavior manually.
-- [ ] **DEC-04:** Record authentication, authorization, validation, and error-handling decisions.
+- [x] **DEC-04:** Record authentication, authorization, validation, and error-handling decisions. Documented in `AI_LOG.md` and locally verified.
 - [x] **DEC-05:** Record deployment, CORS, and environment-variable configuration decisions. CORS origins were normalized and production environment validation was strengthened following code review.
 - [x] **DEC-06:** Record important implementation trade-offs and any code requiring manual verification. Nodemon was removed after `npm audit` identified two moderate dependency vulnerabilities and was replaced with Node.js 24 built-in watch mode. Thunder Client was selected instead of Postman for manual API testing, consistent with the lecturer's teaching.
 
@@ -86,6 +86,24 @@ This section records decisions made during implementation. It is intentionally s
 - bcrypt hashing and password comparison: successful.
 
 These results were executed and verified by the student. They do not complete or claim marks for examination sections, database integration, authentication, frontend work, or deployment.
+
+## Phase B2 Part A automated verification record
+
+Phase B2 Part A adds isolated authentication and configuration tests using an in-memory query double; no PostgreSQL records are created, deleted, or modified by the test suite. The tests cover registration, login for user/admin accounts, normalization, password hashing, validation, duplicate conflicts, client role rejection, safe serialization, JWT failure modes, HS256 allowlisting, database-backed role authorization, and rate limiting. Test results from the current implementation are recorded in `AI_LOG.md`; these automated tests do not replace student-executed PostgreSQL integration and manual HTTP testing.
+
+## Phase B2 Part B implementation record
+
+Phase B2 Part B adds `/api/profiles/me` GET and PATCH routes with JWT protection, safe timestamped profile serialization, fixed-field partial updates, schema-aligned validation, and isolated mocked-database tests. The final student-executed verification is recorded in `AI_LOG.md`.
+
+## Phase B2 Final Verification Record
+
+- Dated 2026-12-20: native bcrypt verified; 62 automated tests passed with 0 failures; `npm audit` reported 0 vulnerabilities; and `git diff --check` reported no issues.
+- All 10 Thunder Client checks passed, including registration, login, invalid login, profile retrieval/update, unauthorized access, and immutable-role protection.
+- PostgreSQL verification confirmed one matching test account, role `user`, persisted profile updates, bcrypt format/length 60/cost 12, preserved `created_at`, and advanced `updated_at`.
+- Post-correction smoke tests passed for successful login, invalid login, authenticated profile retrieval, and persisted profile details. All six approved code-review findings were addressed.
+- The correct Render `TRUST_PROXY_HOPS` value remains a deployment-stage task and must be selected only after the deployed proxy topology is verified.
+
+This record confirms backend implementation and local verification only. It does not claim examination marks or complete the student's personal reflection. Frontend integration and deployment remain required for end-to-end examination completion.
 
 ## Phase B1 Database Verification Record
 
