@@ -24,20 +24,31 @@
 
 ### Section 2: Outage & Power Status Feed — 15 marks
 
-- [ ] **OUT-01:** Submit power status reports.
-- [ ] **OUT-02:** Include the area/neighborhood in a power status report.
-- [ ] **OUT-03:** Support Power On, Outage, and Low Voltage/Fluctuating statuses.
-- [ ] **OUT-04:** Include an estimated duration or notes in a power status report.
-- [ ] **OUT-05:** Include a timestamp in a power status report.
-- [ ] **OUT-06:** Search and filter reports by area, status, and recency.
+- [x] **OUT-01:** Submit power status reports — implemented and locally verified.
+- [x] **OUT-02:** Include the area/neighborhood in a power status report — implemented and locally verified.
+- [x] **OUT-03:** Support Power On, Outage, and Low Voltage/Fluctuating statuses — implemented and locally verified.
+- [x] **OUT-04:** Include an estimated duration or notes in a power status report — implemented and locally verified.
+- [x] **OUT-05:** Include a timestamp in a power status report — implemented and locally verified.
+- [x] **OUT-06:** Search and filter reports by area, status, and recency — implemented and locally verified.
+
+Phase B3 implementation status: OUT-01 through OUT-06 are implemented in the
+backend with isolated validation, repository, service, controller, route, and
+automated test coverage. Student-run automated, Thunder Client, and PostgreSQL
+verification was completed on 2026-12-20. No examination marks are claimed.
 
 ### Section 3: Community Advisories, Tips & Verification — 15 marks
 
-- [ ] **COM-01:** Confirm/upvote recent reports in the user's area.
+- [x] **COM-01:** Confirm/upvote recent reports in the user's area — implemented and locally verified.
 - [ ] **COM-02:** Provide educational safety and energy-saving tips.
 - [ ] **COM-03:** Allow filtering helpful guides.
 - [ ] **COM-04:** Allow users to bookmark helpful guides.
-- [ ] **COM-05:** Display a summary of recent reports for the user's area.
+- [x] **COM-05:** Display a summary of recent reports for the user's area — implemented and locally verified.
+
+Phase B3 implementation status: COM-01 and COM-05 are implemented through
+transaction-safe community confirmations and profile-scoped 24-hour summaries.
+Student-run automated, Thunder Client, and PostgreSQL verification was completed
+on 2026-12-20. COM-02 through COM-04 are outside the Phase B3 scope and remain
+unimplemented.
 
 ### Section 4: Admin Moderation & Insights — 15 marks
 
@@ -68,7 +79,8 @@
 This section records decisions made during implementation. It is intentionally separate from the examination and additional technical requirements. Each decision should be documented with its rationale and manually verified where applicable.
 
 - [ ] **DEC-01:** Record the chosen backend module and folder structure.
-- [ ] **DEC-02:** Record the API resource and endpoint structure.
+- [x] **DEC-01:** Record the chosen backend module and folder structure. Phase B3 follows the existing CommonJS repository/service/controller/validator/router structure.
+- [x] **DEC-02:** Record the API resource and endpoint structure. Phase B3 adds `POST /api/outages`, `GET /api/outages`, `POST /api/outages/:id/confirm`, and `GET /api/outages/summary`.
 - [x] **DEC-03:** Record the database schema and relationship decisions. The Phase B1 schema defines users, outage reports, confirmations, safety tips, bookmarks, foreign keys, validation constraints, soft deletion, and query indexes; the student verified the migration and seed behavior manually.
 - [x] **DEC-04:** Record authentication, authorization, validation, and error-handling decisions. Documented in `AI_LOG.md` and locally verified.
 - [x] **DEC-05:** Record deployment, CORS, and environment-variable configuration decisions. CORS origins were normalized and production environment validation was strengthened following code review.
@@ -104,6 +116,14 @@ Phase B2 Part B adds `/api/profiles/me` GET and PATCH routes with JWT protection
 - The correct Render `TRUST_PROXY_HOPS` value remains a deployment-stage task and must be selected only after the deployed proxy topology is verified.
 
 This record confirms backend implementation and local verification only. It does not claim examination marks or complete the student's personal reflection. Frontend integration and deployment remain required for end-to-end examination completion.
+
+## Phase B3 Implementation Record
+
+- Dated 2026-12-20: implemented outage submission, public filtering/pagination, community confirmations, and authenticated recent-area summaries without changing the applied migration or adding dependencies.
+- The implementation uses parameterized SQL, normalized area comparisons, server/database timestamps, soft-deletion filters, derived confirmation counts, independent administrative verification status, and a transaction with row locking for confirmation eligibility and insertion.
+- Isolated automated coverage was added in `tests/gridwatch-outages.test.js` for canonical statuses, validation, pagination/filter parsing, protected/public route behavior, confirmation commit/rollback cleanup, duplicate protection structure, and summary limit/override handling.
+- Student verification dated 2026-12-20 recorded 70 automated tests passed with zero failures, zero `npm audit` vulnerabilities, and no `git diff --check` issues. Thunder Client verified submission, public feed and filtering, reporter serialization, self-confirmation rejection, same-area registration, successful and duplicate confirmation behavior, accurate 24-hour area summary data, and `PENDING` administrative verification. Direct PostgreSQL verification confirmed report ID 1, its reporter, Accra/East Legon location, `OUTAGE` status, 120-minute duration, server timestamp, null verification/removal timestamps, and exactly one confirmation by distinct user ID 3.
+- Independent static review found no blocking Phase B3 correctness or security issues. Deferred non-blocking improvements are pagination metadata consistency across separate count/page queries and expanded repository coverage for filtering, summary aggregates, and concurrent confirmations. These improvements have not been implemented.
 
 ## Phase B1 Database Verification Record
 
