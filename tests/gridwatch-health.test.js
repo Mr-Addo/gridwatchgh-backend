@@ -11,7 +11,18 @@ process.env.NODE_ENV = 'test';
 process.env.PORT = '3000';
 process.env.CORS_ORIGINS = 'http://localhost:5500,http://127.0.0.1:5500';
 
-const app = require('../src/gridwatch-app');
+const { createGridwatchApp } = require('../src/gridwatch-app');
+let databaseCheckCalls = 0;
+const app = createGridwatchApp({
+  databaseCheck: async () => {
+    databaseCheckCalls += 1;
+  },
+});
+const unavailableApp = createGridwatchApp({
+  databaseCheck: async () => {
+    throw new Error('private database diagnostics');
+  },
+});
 
 for (const key of environmentKeys) {
   if (previousEnvironment[key] === undefined) {
@@ -21,7 +32,7 @@ for (const key of environmentKeys) {
   }
 }
 
-test('GET /api/health returns the B0 health response', async () => {
+test('GET /api/health returns the B1 health response when the database is available', async () => {
   const response = await request(app)
     .get('/api/health')
     .expect('Content-Type', /json/)
@@ -31,6 +42,22 @@ test('GET /api/health returns the B0 health response', async () => {
     data: {
       status: 'ok',
       service: 'gridwatchgh-backend',
+      database: 'connected',
+    },
+  });
+  assert.equal(databaseCheckCalls, 1);
+});
+
+test('GET /api/health returns HTTP 503 without database diagnostics when the database is unavailable', async () => {
+  const response = await request(unavailableApp)
+    .get('/api/health')
+    .expect('Content-Type', /json/)
+    .expect(503);
+
+  assert.deepEqual(response.body, {
+    error: {
+      code: 'DATABASE_UNAVAILABLE',
+      message: 'The database is unavailable.',
     },
   });
 });

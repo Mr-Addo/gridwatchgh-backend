@@ -6,7 +6,9 @@
   "scripts": {
     "test": "node --test",
     "start": "node src/gridwatch-server.js",
-    "dev": "node --watch src/gridwatch-server.js"
+    "dev": "node --watch src/gridwatch-server.js",
+    "migrate": "node scripts/gridwatch-migrate.js",
+    "seed": "node scripts/gridwatch-seed.js"
   },
   "repository": {
     "type": "git",
