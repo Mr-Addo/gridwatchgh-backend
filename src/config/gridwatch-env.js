@@ -8,6 +8,16 @@ const DEFAULT_CORS_ORIGINS = [
   'http://127.0.0.1:5500',
 ];
 const ALLOWED_NODE_ENVS = new Set(['development', 'test', 'production']);
+const MIN_JWT_SECRET_LENGTH = 32;
+const JWT_PLACEHOLDER_VALUES = new Set([
+  'change-me',
+  'change-me-in-production',
+  'your-jwt-secret',
+  'your-secret',
+  'secret',
+  'placeholder',
+  'replace-me',
+]);
 
 function parsePort(value) {
   if (value === undefined || value === '') {
@@ -21,6 +31,26 @@ function parsePort(value) {
   }
 
   return port;
+}
+
+function parseTrustProxyHops(value) {
+  if (value === undefined || value.trim() === '') {
+    return 0;
+  }
+
+  const trimmedValue = value.trim();
+
+  if (!/^\d+$/.test(trimmedValue)) {
+    throw new Error('TRUST_PROXY_HOPS must be a non-negative integer.');
+  }
+
+  const hops = Number(trimmedValue);
+
+  if (!Number.isSafeInteger(hops) || hops < 0) {
+    throw new Error('TRUST_PROXY_HOPS must be a non-negative integer.');
+  }
+
+  return hops;
 }
 
 function parseNodeEnv(value) {
@@ -121,22 +151,82 @@ function parseDatabaseUrl(value, nodeEnv) {
   return databaseUrl;
 }
 
+function parseJwtSecret(value, nodeEnv) {
+  if (value === undefined || value.trim() === '') {
+    if (nodeEnv === 'test') {
+      throw new Error('JWT_SECRET must be explicitly configured in the isolated test environment.');
+    }
+
+    throw new Error('JWT_SECRET must be configured outside the isolated test environment.');
+  }
+
+  const jwtSecret = value.trim();
+  const normalizedSecret = jwtSecret.toLowerCase();
+
+  const containsPlaceholderText = JWT_PLACEHOLDER_VALUES.has(normalizedSecret)
+    || normalizedSecret.includes('replace-this')
+    || normalizedSecret.includes('change-me')
+    || normalizedSecret.includes('your-jwt')
+    || normalizedSecret.includes('your-secret')
+    || normalizedSecret.includes('placeholder');
+
+  const hasEnoughCharacterVariety = new Set(jwtSecret).size >= 8;
+
+  if (jwtSecret.length < MIN_JWT_SECRET_LENGTH || !hasEnoughCharacterVariety || containsPlaceholderText) {
+    throw new Error(`JWT_SECRET must be at least ${MIN_JWT_SECRET_LENGTH} characters, contain varied characters, and must not be a placeholder.`);
+  }
+
+  return jwtSecret;
+}
+
+function parseJwtExpiresIn(value) {
+  if (value === undefined || value.trim() === '') {
+    throw new Error('JWT_EXPIRES_IN must be configured.');
+  }
+
+  const expiresIn = value.trim();
+
+  if (!/^\d+(?:ms|s|m|h|d|w|y)$/.test(expiresIn) || Number.parseInt(expiresIn, 10) < 1) {
+    throw new Error('JWT_EXPIRES_IN must be a positive duration such as 15m, 1h, or 7d.');
+  }
+
+  return expiresIn;
+}
+
 function loadGridwatchEnv() {
   const nodeEnv = parseNodeEnv(process.env.NODE_ENV);
   parseDatabaseUrl(process.env.DATABASE_URL, nodeEnv);
+  const jwtSecret = parseJwtSecret(process.env.JWT_SECRET, nodeEnv);
+  const jwtExpiresIn = parseJwtExpiresIn(process.env.JWT_EXPIRES_IN);
 
-  return Object.freeze({
+  const config = {
     nodeEnv,
     port: parsePort(process.env.PORT),
+    trustProxyHops: parseTrustProxyHops(process.env.TRUST_PROXY_HOPS),
     corsOrigins: parseCorsOrigins(process.env.CORS_ORIGINS, nodeEnv),
+    jwtExpiresIn,
+  };
+
+  // Keep the signing key available to the application without including it in
+  // JSON configuration dumps or other enumerable configuration output.
+  Object.defineProperty(config, 'jwtSecret', {
+    value: jwtSecret,
+    enumerable: false,
+    writable: false,
   });
+
+  return Object.freeze(config);
 }
 
 const gridwatchConfig = loadGridwatchEnv();
 
 module.exports = {
   DEFAULT_CORS_ORIGINS,
+  MIN_JWT_SECRET_LENGTH,
   gridwatchConfig,
   loadGridwatchEnv,
+  parseJwtExpiresIn,
+  parseJwtSecret,
   parseDatabaseUrl,
+  parseTrustProxyHops,
 };

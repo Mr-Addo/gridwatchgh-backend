@@ -2,7 +2,14 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const request = require('supertest');
 
-const environmentKeys = ['NODE_ENV', 'PORT', 'CORS_ORIGINS'];
+const environmentKeys = [
+  'NODE_ENV',
+  'PORT',
+  'CORS_ORIGINS',
+  'TRUST_PROXY_HOPS',
+  'JWT_SECRET',
+  'JWT_EXPIRES_IN',
+];
 const previousEnvironment = Object.fromEntries(
   environmentKeys.map((key) => [key, process.env[key]]),
 );
@@ -10,6 +17,9 @@ const previousEnvironment = Object.fromEntries(
 process.env.NODE_ENV = 'test';
 process.env.PORT = '3000';
 process.env.CORS_ORIGINS = 'http://localhost:5500,http://127.0.0.1:5500';
+process.env.TRUST_PROXY_HOPS = '0';
+process.env.JWT_SECRET = 'fictional-isolated-test-secret-at-least-32-chars';
+process.env.JWT_EXPIRES_IN = '1h';
 
 const { createGridwatchApp } = require('../src/gridwatch-app');
 let databaseCheckCalls = 0;

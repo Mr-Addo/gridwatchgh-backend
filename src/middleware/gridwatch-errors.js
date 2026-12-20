@@ -28,10 +28,15 @@ function gridwatchErrorHandler(error, req, res, next) { // eslint-disable-line n
     return sendError(res, 403, error.code, error.message);
   }
 
+  if (error.status && error.publicCode && error.publicMessage) {
+    return sendError(res, error.status, error.publicCode, error.publicMessage);
+  }
+
   return sendError(res, 500, 'INTERNAL_ERROR', 'An unexpected internal error occurred.');
 }
 
 module.exports = {
   gridwatchErrorHandler,
   gridwatchNotFoundHandler,
+  sendError,
 };

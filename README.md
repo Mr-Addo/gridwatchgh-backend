@@ -1,13 +1,13 @@
 # GridWatch GH Backend
 
-GridWatch GH is a REST API for the Community Power Outage Log & Backup Planner. This backend currently contains the Phase B0 Express foundation and the Phase B1 PostgreSQL connectivity and schema layer. Authentication and feature endpoints are planned for later phases.
+GridWatch GH is a REST API for the Community Power Outage Log & Backup Planner. This backend contains the Phase B0 Express foundation, the Phase B1 PostgreSQL connectivity and schema layer, and Phase B2 authentication and user profile management.
 
 ## Technology stack
 
 - Node.js 24 and Express.js
 - CommonJS modules
 - PostgreSQL 17 with `pg` and a shared connection pool
-- JWT authentication and bcrypt password hashing (planned for later phases)
+- JWT authentication with bcrypt password hashing
 - Helmet and exact-origin CORS
 - Supertest and Node's built-in test runner
 
@@ -35,9 +35,83 @@ DATABASE_URL=postgresql://gridwatch_dev:<password>@localhost:5432/gridwatchgh
 
 Create the `gridwatchgh` database and `gridwatch_dev` role in PostgreSQL before starting the server. `DATABASE_URL` is required in development and production, must be a PostgreSQL connection URL, and is never returned in API responses or logs. The `.env` file is ignored by Git; keep real credentials there and use placeholders in documentation.
 
-`PORT` defaults to `3000` when it is not supplied. `NODE_ENV` accepts `development`, `test`, or `production`. Production requires a non-empty `CORS_ORIGINS` allowlist containing comma-separated HTTP(S) origins without paths, query strings, fragments, or credentials. Automated tests use `NODE_ENV=test`, where a real `DATABASE_URL` is not required and database availability is mocked.
+`PORT` defaults to `3000` when it is not supplied. `NODE_ENV` accepts `development`, `test`, or `production`. Production requires a non-empty `CORS_ORIGINS` allowlist containing comma-separated HTTP(S) origins without paths, query strings, fragments, or credentials. `TRUST_PROXY_HOPS` defaults to `0` for local development and testing and accepts only a non-negative integer. Automated tests use `NODE_ENV=test`, where a real `DATABASE_URL` is not required and database availability is mocked.
 
-The `express-rate-limit` dependency is intentionally retained for the planned Phase B2 authentication rate-limiting work; it is not active in the current phase.
+Authentication configuration is required in every environment. Set `JWT_SECRET` to a unique random value of at least 32 characters; weak or placeholder values are rejected outside the isolated test environment. Set `JWT_EXPIRES_IN` to a positive duration supported by `jsonwebtoken`, such as `1h`, `15m`, or `7d`. The `.env.example` values are documentation placeholders and must be replaced in `.env`.
+
+Registration and login use `express-rate-limit`: each endpoint allows 10 requests per 15 minutes per client IP and returns the standard `429 RATE_LIMITED` error envelope when exceeded. Express configures `trust proxy` from the validated `TRUST_PROXY_HOPS` value before mounting these limiters; the default `0` does not trust forwarded IP headers. Never set this to unrestricted `true`. Before deploying to Render, verify the actual proxy topology and choose the exact number of trusted proxy hops; do not assume that one hop is universally correct. This keeps local testing practical while limiting repeated account and password attempts.
+
+## Phase B2 authentication and user profile management
+
+`POST /api/auth/register` creates a regular user and returns HTTP `201` with a token and safe user details. Required fields are `fullName`, `email`, and `password`; optional fields are `city`, `neighborhood`, and `preferredBackupPowerSetup`. Emails are trimmed and lowercased. Display strings are trimmed and bounded by the database schema. Passwords are not trimmed, must be at least eight characters, and must not exceed bcrypt's 72-byte input limit.
+
+Example request:
+
+```json
+{
+  "fullName": "Ama Mensah",
+  "email": "ama@example.com",
+  "password": "StrongPassword123!",
+  "city": "Accra",
+  "neighborhood": "Madina",
+  "preferredBackupPowerSetup": "Solar inverter"
+}
+```
+
+`POST /api/auth/login` accepts `email` and `password` and returns HTTP `200` with a token and safe user details. Both `user` and `admin` accounts can log in. Passwords are not trimmed and must not exceed bcrypt's 72-byte UTF-8 input limit. Unknown emails and incorrect passwords use the same `401 UNAUTHORIZED` response. Duplicate registration emails return `409 CONFLICT`.
+
+Use the returned token on protected endpoints as follows:
+
+```http
+Authorization: Bearer <jwt-token>
+```
+
+Tokens are signed with HS256, expire according to `JWT_EXPIRES_IN`, and contain the user ID and role. Every protected request verifies the token and reloads the user's current identity and role from PostgreSQL. Administrative authorization therefore does not trust a stale or client-forged role claim.
+
+### User profiles
+
+`GET /api/profiles/me` returns the authenticated user's own profile. Both regular users and admins may use the endpoint. The server takes the user ID from the verified bearer token and returns `id`, `fullName`, `email`, `role`, `city`, `neighborhood`, `preferredBackupPowerSetup`, `createdAt`, and `updatedAt`.
+
+```http
+GET /api/profiles/me
+Authorization: Bearer <jwt-token>
+```
+
+Example response:
+
+```json
+{
+  "data": {
+    "id": 1,
+    "fullName": "Ama Mensah",
+    "email": "ama@example.com",
+    "role": "user",
+    "city": "Accra",
+    "neighborhood": "Madina",
+    "preferredBackupPowerSetup": "Solar inverter",
+    "createdAt": "2026-12-20T14:30:00.000Z",
+    "updatedAt": "2026-12-20T14:30:00.000Z"
+  }
+}
+```
+
+`PATCH /api/profiles/me` updates one or more editable display fields. Allowed fields are `fullName`, `city`, `neighborhood`, and `preferredBackupPowerSetup`. Omitted fields are preserved; email, role, ID, passwords, hashes, and timestamps cannot be changed.
+
+```http
+PATCH /api/profiles/me
+Authorization: Bearer <jwt-token>
+Content-Type: application/json
+```
+
+```json
+{
+  "city": "Accra",
+  "neighborhood": "East Legon",
+  "preferredBackupPowerSetup": "Portable battery station"
+}
+```
+
+The response uses the same `data` envelope and returns the updated safe profile. Display strings are trimmed and validated against the PostgreSQL schema. The database `updated_at` trigger supplies the update timestamp.
 
 ## Commands
 

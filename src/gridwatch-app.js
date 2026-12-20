@@ -3,16 +3,33 @@ const cors = require('cors');
 const helmet = require('helmet');
 
 const { gridwatchConfig } = require('./config/gridwatch-env');
+const { gridwatchQuery } = require('./config/gridwatch-db');
 const {
   gridwatchErrorHandler,
   gridwatchNotFoundHandler,
 } = require('./middleware/gridwatch-errors');
 const createGridwatchHealthRouter = require('./routes/gridwatch-health');
+const createGridwatchAuthRouter = require('./routes/gridwatch-auth');
+const createGridwatchProfileRouter = require('./routes/gridwatch-profiles');
 
-function createGridwatchApp({ databaseCheck } = {}) {
+function createGridwatchApp({
+  databaseCheck,
+  databaseQuery = gridwatchQuery,
+  authService,
+  registrationLimiter,
+  loginLimiter,
+  profileService,
+  profileAuthMiddleware,
+  trustProxyHops = gridwatchConfig.trustProxyHops,
+} = {}) {
   const app = express();
 
+  if (!Number.isSafeInteger(trustProxyHops) || trustProxyHops < 0) {
+    throw new TypeError('trustProxyHops must be a non-negative integer.');
+  }
+
   app.disable('x-powered-by');
+  app.set('trust proxy', trustProxyHops);
   app.use(helmet());
   app.use(cors({
     origin(origin, callback) {
@@ -28,6 +45,17 @@ function createGridwatchApp({ databaseCheck } = {}) {
   app.use(express.json({ limit: '100kb' }));
 
   app.use('/api', createGridwatchHealthRouter({ databaseCheck }));
+  app.use('/api', createGridwatchAuthRouter({
+    query: databaseQuery,
+    authService,
+    registrationLimiter,
+    loginLimiter,
+  }));
+  app.use('/api', createGridwatchProfileRouter({
+    query: databaseQuery,
+    profileService,
+    authMiddleware: profileAuthMiddleware,
+  }));
 
   app.use(gridwatchNotFoundHandler);
   app.use(gridwatchErrorHandler);
