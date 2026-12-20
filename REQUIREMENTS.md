@@ -82,14 +82,66 @@ improvements.
 
 ### Section 4: Admin Moderation & Insights — 15 marks
 
-- [ ] **ADM-01:** Restrict administrative actions to the admin role.
-- [ ] **ADM-02:** Allow admins to verify outage reports.
-- [ ] **ADM-03:** Allow admins to remove false or spam reports.
-- [ ] **ADM-04:** Allow admins to publish official safety advisories.
-- [ ] **ADM-05:** Allow admins to edit official safety advisories.
-- [ ] **ADM-06:** Display total reports.
-- [ ] **ADM-07:** Display active outage areas.
-- [ ] **ADM-08:** Display registered users.
+- [x] **ADM-01:** Restrict administrative actions to the admin role — implemented and locally verified.
+- [x] **ADM-02:** Allow admins to verify outage reports — implemented and locally verified.
+- [x] **ADM-03:** Allow admins to remove false or spam reports — implemented and locally verified.
+- [x] **ADM-04:** Allow admins to publish official safety advisories — implemented and locally verified.
+- [x] **ADM-05:** Allow admins to edit official safety advisories — implemented and locally verified.
+- [x] **ADM-06:** Display total reports — implemented and locally verified.
+- [x] **ADM-07:** Display active outage areas — implemented and locally verified.
+- [x] **ADM-08:** Display registered users — implemented and locally verified.
+
+Phase B5 implementation status: ADM-01 through ADM-08 are implemented through
+database-backed administrator authorization, transactional outage moderation,
+official advisory management, and fixed-window dashboard metrics. Student
+manual HTTP/PostgreSQL verification was completed independently on 2026-12-20.
+No examination marks are claimed.
+
+Phase B5 student verification record: the student reported `npm test`: 92
+passed, 0 failed, and 0 skipped; `npm audit`: 0 vulnerabilities; and
+`git diff --check`: no errors. The student reported that exactly ten expected
+B5 files changed. A dedicated administrator test account was registered as a
+regular user, account ID 4 was promoted through a controlled PostgreSQL update,
+and Jason and Ama retained regular-user roles. Administrator login returned the
+current admin role.
+
+Student-reported HTTP checks covered unauthenticated administrative metrics
+(`401`), regular-user administrative metrics (`403`), administrator metrics
+(`200`), initial metrics of one report, one active outage area, and three users,
+administrative outage listing, report verification (`200`), preserved community
+confirmation count, soft removal (`204` with zero response bytes), an empty
+public outage feed after removal, administrative `includeRemoved=true`
+visibility of the removed report with its verification and confirmation data,
+post-removal metrics of zero reports and zero active outage areas with three
+users and a fixed 24-hour window, official advisory creation (`201`),
+unpublished administrative listing, zero public search results before
+publication, partial editing and publication (`200`), preservation of the
+original category and official status, preserved creation time, advanced update
+time, one published official advisory with a valid publication timestamp, and
+an empty unpublished administrative listing after publication.
+
+Student-reported PostgreSQL checks confirmed that report ID 1 remained
+physically stored after soft deletion, had both verification and removal audit
+timestamps, had administrator ID 4 in both audit-user fields, and retained one
+community confirmation. Official advisory ID 10 retained the updated title
+`Household Outage Preparedness Checklist`, category `OUTAGE_PLANNING`,
+`is_official=true`, `is_published=true`, `author_id=4`, and populated
+publication/update timestamps. Final student-reported totals were three
+registered users, one stored report, zero visible reports, ten published tips,
+and one official tip.
+
+These are student-executed backend verification results, not Codex-executed
+tests. Frontend integration, deployment, and examination-mark verification
+remain separate requirements.
+
+Deferred non-blocking Phase B5 review findings: the automated B5 repository
+tests use mocked pools and SQL-shape assertions rather than a live PostgreSQL
+concurrency test for competing moderation operations or a data-driven test of
+the latest-report-per-area metric rule. The student evidence does not enumerate
+forged/stale-admin-claim checks for every endpoint or every invalid-input case;
+the shared database-backed middleware and allowlisted validators cover those
+paths statically. These are test-depth improvements, not implementation
+blockers.
 
 ## Additional Technical Requirements
 

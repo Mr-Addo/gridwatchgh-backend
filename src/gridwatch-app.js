@@ -13,6 +13,7 @@ const createGridwatchAuthRouter = require('./routes/gridwatch-auth');
 const createGridwatchProfileRouter = require('./routes/gridwatch-profiles');
 const createGridwatchOutageRouter = require('./routes/gridwatch-outages');
 const createGridwatchTipRouter = require('./routes/gridwatch-tips');
+const createGridwatchAdminRouter = require('./routes/gridwatch-admin');
 
 function createGridwatchApp({
   databaseCheck,
@@ -27,6 +28,8 @@ function createGridwatchApp({
   outageAuthMiddleware,
   tipService,
   tipAuthMiddleware,
+  adminService,
+  adminAuthMiddleware,
   trustProxyHops = gridwatchConfig.trustProxyHops,
 } = {}) {
   const app = express();
@@ -74,6 +77,12 @@ function createGridwatchApp({
     pool: databasePool,
     tipService,
     authMiddleware: tipAuthMiddleware || profileAuthMiddleware,
+  }));
+  app.use('/api', createGridwatchAdminRouter({
+    query: databaseQuery,
+    pool: databasePool,
+    adminService,
+    adminAuthMiddleware,
   }));
 
   app.use(gridwatchNotFoundHandler);

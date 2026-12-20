@@ -301,6 +301,52 @@ Successful deletion returns HTTP `204 No Content` with an empty body, including
 when the tip was unpublished after the bookmark was created. A missing
 bookmark returns `404 NOT_FOUND`.
 
+## Phase B5 administration, moderation and dashboard metrics
+
+All `/api/admin/*` endpoints require a valid bearer JWT and the authenticated
+user's current database role to be `admin`. The server reloads that identity on
+every request, so a role claim in a JWT, request body, URL, or forwarded header
+cannot grant administrator access. There is no public role-promotion endpoint.
+
+Administrative endpoints:
+
+- `GET /api/admin/outages` lists reports with `city`, `neighborhood`, `status`,
+  `verificationStatus`, `includeRemoved`, `page`, and `limit` filters. Removed
+  reports are excluded by default; the response includes safe reporter names,
+  confirmation counts, verification status, and `removedAt`.
+- `PATCH /api/admin/outages/:id/verify` verifies an existing non-removed report.
+  Verification is separate from community confirmations and repeated
+  verification returns `409 CONFLICT`.
+- `DELETE /api/admin/outages/:id` soft-deletes a report and returns an empty
+  `204`. The report, confirmations, and moderation audit fields remain in the
+  database. Repeated removal returns `409 CONFLICT`.
+- `GET /api/admin/tips` lists published and unpublished tips by default and
+  supports `category`, literal `search`, `published`, `page`, and `limit`.
+- `POST /api/admin/tips` creates a server-owned official advisory. Only
+  `title`, `content`, `category`, and optional `isPublished` are accepted;
+  `isOfficial`, IDs, timestamps, and ownership are never client-controlled.
+- `PATCH /api/admin/tips/:id` partially edits official advisories and maintains
+  `publishedAt` consistency when publishing or unpublishing. Unpublishing hides
+  a tip from public feeds and bookmark retrieval without deleting bookmarks.
+- `GET /api/admin/metrics` returns total non-removed reports, registered users,
+  and active outage areas for a fixed 24-hour window. An active area is the
+  normalized city/neighborhood pair whose latest non-removed report in that
+  window is `OUTAGE`; a later `POWER_ON` or `LOW_VOLTAGE` report wins. Counts
+  are returned as JSON numbers.
+
+For safe local administrator testing, register a dedicated test account through
+`POST /api/auth/register` as a normal user. A trusted database operator may then
+promote only that specific account with a direct, reviewed SQL operation such
+as `UPDATE users SET role = 'admin' WHERE email = 'the-dedicated-test-email';`.
+Do not commit credentials, promote a real account, or expose this operation as
+an API endpoint. Log in again after promotion to obtain a current test token.
+
+The B5 automated tests use mocked repositories and database pools; they do not
+connect to PostgreSQL. Run the complete non-live suite with `npm test`. Manual
+verification should additionally check each B5 endpoint with a dedicated
+administrator token, a regular-user token, a forged/stale admin claim, removed
+reports, publication transitions, and the 24-hour latest-report metric rule.
+
 ## Phase B1 database design
 
 The schema is defined in
