@@ -10,8 +10,9 @@
 - [ ] **Verified examination requirement sections:** no examination marks are awarded or claimed in this document
 - [x] Phase B0 foundation, Phase B1 database, and Phase B2 backend authentication/profile requirements are implemented and locally verified.
 - [x] Phase B3 outage/community and Phase B4 safety-tip/bookmark backend requirements are implemented and locally verified; no examination marks are claimed.
+- [x] Phase B5 administration, moderation, and dashboard metrics requirements are implemented, locally verified, and manually checked against the production deployment on 2026-12-21; no examination marks are claimed.
 
-> Backend completion is distinct from end-to-end examination completion. Frontend integration and deployment evidence remain required; no examination marks are claimed here.
+> Backend, frontend, and deployment evidence has been recorded for this submission, but examination marks are not claimed here. Remaining limitations and untested scenarios are documented below.
 
 ## Examination Requirements
 
@@ -93,9 +94,9 @@ improvements.
 
 Phase B5 implementation status: ADM-01 through ADM-08 are implemented through
 database-backed administrator authorization, transactional outage moderation,
-official advisory management, and fixed-window dashboard metrics. Student
-manual HTTP/PostgreSQL verification was completed independently on 2026-12-20.
-No examination marks are claimed.
+official advisory management, and fixed-window dashboard metrics. I completed
+local verification on 2026-12-20 and final production manual verification on
+2026-12-21. No examination marks are claimed.
 
 Phase B5 student verification record: the student reported `npm test`: 92
 passed, 0 failed, and 0 skipped; `npm audit`: 0 vulnerabilities; and
@@ -131,8 +132,8 @@ registered users, one stored report, zero visible reports, ten published tips,
 and one official tip.
 
 These are student-executed backend verification results, not Codex-executed
-tests. Frontend integration, deployment, and examination-mark verification
-remain separate requirements.
+tests. Frontend integration details and examination-mark status remain separate
+records; the final production deployment evidence is recorded above.
 
 Deferred non-blocking Phase B5 review findings: the automated B5 repository
 tests use mocked pools and SQL-shape assertions rather than a live PostgreSQL
@@ -149,10 +150,10 @@ blockers.
 - [x] **TECH-02:** Use PostgreSQL with the `pg` package for database access. Phase B1 verification confirmed the PostgreSQL 17 service, dedicated database/user, connection health check, migration runner, and safety-tip seed workflow.
 - [x] **TECH-03:** Implement JWT authentication — implemented and locally verified.
 - [x] **TECH-04:** Hash passwords using native bcrypt (cost factor 12) — implemented and locally verified.
-- [ ] **TECH-05:** Provide an HTML, CSS, and vanilla JavaScript frontend.
-- [ ] **TECH-06:** Maintain separate GitHub repositories for the backend and frontend.
-- [ ] **TECH-07:** Deploy the backend and database on Render.
-- [ ] **TECH-08:** Deploy the frontend on GitHub Pages.
+- [x] **TECH-05:** Provide an HTML, CSS, and vanilla JavaScript frontend — implemented and production-manually verified on 2026-12-21.
+- [x] **TECH-06:** Maintain separate GitHub repositories for the backend and frontend — verified against the recorded repositories and synchronized `origin/main` state before documentation branches were created.
+- [x] **TECH-07:** Deploy the backend and database on Render — production health and database connectivity returned HTTP 200 on 2026-12-21.
+- [x] **TECH-08:** Deploy the frontend on GitHub Pages — production browser checks passed on 2026-12-21.
 - [x] **TECH-09:** Maintain README documentation for the B0 backend foundation and future deployment guidance.
 - [x] **TECH-10:** Maintain an AI accountability and attribution log with student-executed verification results.
 
@@ -167,6 +168,54 @@ This section records decisions made during implementation. It is intentionally s
 - [x] **DEC-04:** Record authentication, authorization, validation, and error-handling decisions. Documented in `AI_LOG.md` and locally verified.
 - [x] **DEC-05:** Record deployment, CORS, and environment-variable configuration decisions. CORS origins were normalized and production environment validation was strengthened following code review.
 - [x] **DEC-06:** Record important implementation trade-offs and any code requiring manual verification. Nodemon was removed after `npm audit` identified two moderate dependency vulnerabilities and was replaced with Node.js 24 built-in watch mode. Thunder Client was selected instead of Postman for manual API testing, consistent with the lecturer's teaching.
+
+## Final Submission Verification Record — 2026-12-21
+
+I personally completed the final production browser and terminal checks on
+2026-12-21. Production health returned HTTP `200` with `status: ok` and
+`database: connected`. The permitted GitHub Pages origin returned HTTP `200`
+with the correct CORS header, while a disallowed origin returned HTTP `403`.
+
+Production manual verification passed for registration, login, profile editing,
+report submission, feed filtering, community confirmation, duplicate
+confirmation prevention, area summaries, safety-tip filtering, bookmarks,
+account isolation, administrator authorization, dashboard metrics, report
+verification and removal, and advisory creation, editing, publication, and
+unpublication. The demonstration report used a fictional area and was
+explicitly labelled as simulated academic testing.
+
+Final production dataset:
+
+- 3 registered users.
+- 0 public outage reports.
+- 0 active outage areas.
+- 9 published safety tips.
+- 10 total administrator tips/advisories.
+- 1 unpublished advisory.
+- 1 removed demonstration report retained in history.
+- Resident One has 0 bookmarks; Resident Two has 1.
+
+Final terminal results:
+
+- Backend main commit: `3a20ad1`.
+- Frontend main commit: `617fd13`.
+- Backend: 92/92 automated tests passed.
+- Frontend: 54/54 automated tests passed.
+- Backend `npm audit`: 0 reported vulnerabilities.
+- Frontend static checker: passed across 19 JavaScript modules.
+- Both repositories were clean and synchronized with `origin/main` before the documentation branches were created.
+
+These results distinguish passed local automated tests from passed production
+manual checks. They do not claim that every adversarial, concurrent, browser,
+or deployment scenario has been tested, and they do not claim unrestricted
+production readiness.
+
+Remaining limitations include production proxy-aware rate-limit verification:
+the exact Render proxy topology must be confirmed before selecting a non-zero
+`TRUST_PROXY_HOPS` value. The project also has no full automated
+cross-repository end-to-end suite, and parts of the backend test suite use
+mocked database repositories. Additional concurrency, failure-path, browser,
+and hosting scenarios remain outside the recorded verification.
 
 ## Phase B0 Verification Record
 
