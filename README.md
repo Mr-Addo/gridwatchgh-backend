@@ -1,8 +1,22 @@
-# GridWatch GH Backend
+# GridWatch GH — Backend
 
-GridWatch GH is a REST API for the Community Power Outage Log & Backup Planner. This backend contains the Phase B0 Express foundation, the Phase B1 PostgreSQL connectivity and schema layer, Phase B2 authentication and user profile management, Phase B3 outage/community features, and Phase B4 safety tips/bookmarks.
+GridWatch GH is the Community Power Outage Log & Backup Planner, a Level 300
+CS3139 Web Technologies examination project at Academic City University. It
+helps residents report local power conditions, confirm recent reports, find
+safety guidance, manage bookmarks, and use administrative moderation and
+dashboard metrics. This repository contains the backend API; the frontend is
+maintained in a separate repository.
+
+## Project links
+
+- Backend repository: [github.com/Mr-Addo/gridwatchgh-backend](https://github.com/Mr-Addo/gridwatchgh-backend)
+- Frontend repository: [github.com/Mr-Addo/gridwatchgh-frontend](https://github.com/Mr-Addo/gridwatchgh-frontend)
+- Live backend API: [gridwatchgh-backend.onrender.com/api](https://gridwatchgh-backend.onrender.com/api)
+- Live frontend: [mr-addo.github.io/gridwatchgh-frontend](https://mr-addo.github.io/gridwatchgh-frontend/)
 
 ## Technology stack
+
+Backend:
 
 - Node.js 24 and Express.js
 - CommonJS modules
@@ -11,6 +25,12 @@ GridWatch GH is a REST API for the Community Power Outage Log & Backup Planner. 
 - Helmet and exact-origin CORS
 - Supertest and Node's built-in test runner
 
+Frontend:
+
+- HTML, CSS, and vanilla JavaScript
+- GitHub Pages hosting
+- Separate frontend repository and deployment
+
 ## Installation
 
 From the backend project directory:
@@ -18,6 +38,11 @@ From the backend project directory:
 ```bash
 npm ci
 ```
+
+The backend source is available at
+[github.com/Mr-Addo/gridwatchgh-backend](https://github.com/Mr-Addo/gridwatchgh-backend).
+The frontend is a separate project at
+[github.com/Mr-Addo/gridwatchgh-frontend](https://github.com/Mr-Addo/gridwatchgh-frontend).
 
 ## Environment configuration
 
@@ -33,13 +58,29 @@ The local database configuration should use this placeholder pattern:
 DATABASE_URL=postgresql://gridwatch_dev:<password>@localhost:5432/gridwatchgh
 ```
 
-Create the `gridwatchgh` database and `gridwatch_dev` role in PostgreSQL before starting the server. `DATABASE_URL` is required in development and production, must be a PostgreSQL connection URL, and is never returned in API responses or logs. The `.env` file is ignored by Git; keep real credentials there and use placeholders in documentation.
+Create the `gridwatchgh` database and `gridwatch_dev` role in PostgreSQL before starting the server. `DATABASE_URL` is required in development and production, must be a PostgreSQL connection URL, and is never returned in API responses or logs. The `.env` file is ignored by Git; keep real credentials there and use placeholders in documentation. Do not copy production credentials into local files or commit them.
 
 `PORT` defaults to `3000` when it is not supplied. `NODE_ENV` accepts `development`, `test`, or `production`. Production requires a non-empty `CORS_ORIGINS` allowlist containing comma-separated HTTP(S) origins without paths, query strings, fragments, or credentials. `TRUST_PROXY_HOPS` defaults to `0` for local development and testing and accepts only a non-negative integer. Automated tests use `NODE_ENV=test`, where a real `DATABASE_URL` is not required and database availability is mocked.
 
 Authentication configuration is required in every environment. Set `JWT_SECRET` to a unique random value of at least 32 characters; weak or placeholder values are rejected outside the isolated test environment. Set `JWT_EXPIRES_IN` to a positive duration supported by `jsonwebtoken`, such as `1h`, `15m`, or `7d`. The `.env.example` values are documentation placeholders and must be replaced in `.env`.
 
 Registration and login use `express-rate-limit`: each endpoint allows 10 requests per 15 minutes per client IP and returns the standard `429 RATE_LIMITED` error envelope when exceeded. Express configures `trust proxy` from the validated `TRUST_PROXY_HOPS` value before mounting these limiters; the default `0` does not trust forwarded IP headers. Never set this to unrestricted `true`. Before deploying to Render, verify the actual proxy topology and choose the exact number of trusted proxy hops; do not assume that one hop is universally correct. This keeps local testing practical while limiting repeated account and password attempts.
+
+## Demonstration accounts
+
+The following accounts are production demonstration identities. Passwords are
+provided privately through the examination submission process and are not
+stored in this repository or in this README:
+
+- Resident One: `demo.resident1.gridwatch@example.com`
+- Resident Two: `demo.resident2.gridwatch@example.com`
+- Administrator: `admin.gridwatch@example.com`
+
+Local demonstration accounts are environment-specific. Create local residents
+through `POST /api/auth/register`; if administrator testing is required, use a
+dedicated non-production account and a controlled database promotion as
+described in the Phase B5 section below. Local passwords, JWT secrets, and
+database credentials are intentionally not documented.
 
 ## Phase B2 authentication and user profile management
 
@@ -217,6 +258,21 @@ title and category inside one transaction. Existing rows are skipped and
 never updated, so later manual edits are preserved. Any failure rolls back the
 whole seed transaction, and the PostgreSQL pool is closed when the command
 finishes. The seed command is manual and is not run during application startup.
+
+## Question 1 feature checklist
+
+The following checklist aligns the implemented backend and deployed frontend
+with the four feature sections in Question 1 of the examination. It records
+implementation and verification status without claiming examination marks.
+
+- [x] ACC-01–ACC-05: registration, login, location profile, backup-power preference, and profile editing.
+- [x] OUT-01–OUT-06: report submission, area and status fields, duration/notes, timestamps, filtering, search, recency, and pagination.
+- [x] COM-01–COM-05: community confirmations, safety and energy-saving tips, filtering, bookmarks, and recent area summaries.
+- [x] ADM-01–ADM-08: admin authorization, report verification/removal, official advisory management, total reports, active outage areas, and registered users.
+
+Local automated tests and the final production manual checks support this
+checklist. Remaining limitations are documented below; this checklist is not a
+claim of an examination mark or unrestricted production readiness.
 
 ## Phase B4 safety tips and bookmarks
 
@@ -396,7 +452,81 @@ The B1 response is wrapped in `data` and reports the service and database status
 
 If PostgreSQL is unavailable, the endpoint returns HTTP `503` with the standard error envelope and no database diagnostics.
 
-## Future Render configuration
+## Final verification and known limitations
 
-For a future Render web service, use the backend project directory as the service root, run `npm ci` during installation, and use `npm start` as the start command. Configure `NODE_ENV=production` and set `CORS_ORIGINS` to the deployed frontend's exact GitHub Pages origin. Render supplies the runtime `PORT`; do not hardcode it. Configure the Render health-check path as `/api/health` when deployment is undertaken.
-Use the Render-provided PostgreSQL connection URL for `DATABASE_URL`; do not commit it or replace its TLS settings with an insecure configuration.
+I personally completed the final production browser and terminal checks on
+2026-12-21. Production health returned HTTP `200` with `status: ok` and
+`database: connected`. The permitted GitHub Pages origin returned HTTP `200`
+with the expected CORS header, while a disallowed origin returned HTTP `403`.
+
+Production manual verification passed for registration, login, profile editing,
+report submission, feed filtering, community confirmation and duplicate
+prevention, area summaries, safety-tip filtering, bookmarks, account
+isolation, administrator authorization, dashboard metrics, report verification
+and removal, and advisory creation, editing, publication, and unpublication.
+The demonstration report used a fictional area and was explicitly labelled as
+simulated academic testing.
+
+Final production dataset:
+
+- 3 registered users
+- 0 public outage reports
+- 0 active outage areas
+- 9 published safety tips
+- 10 total administrator tips/advisories
+- 1 unpublished advisory
+- 1 removed demonstration report retained in history
+- Resident One: 0 bookmarks
+- Resident Two: 1 bookmark
+
+Final terminal results recorded from the two repositories:
+
+- Backend main commit: `3a20ad1`
+- Frontend main commit: `617fd13`
+- These are the verified application baseline commits; forthcoming documentation-branch commits are separate and contain documentation only.
+- Backend: 92/92 automated tests passed
+- Frontend: 54/54 automated tests passed
+- Backend `npm audit`: 0 reported vulnerabilities
+- Frontend static checker: passed across 19 JavaScript modules
+- Both repositories were clean and synchronized with `origin/main` before the documentation branches were created
+
+These results distinguish local automated verification from production manual
+verification. They do not claim that every adversarial, concurrent, browser,
+or deployment scenario has been tested, and they do not by themselves claim
+unrestricted production readiness.
+
+Remaining limitations include the need to verify the exact Render proxy
+topology before selecting a non-zero `TRUST_PROXY_HOPS` value for production
+rate limiting, the absence of a full automated cross-repository end-to-end
+suite, and the use of mocked database repositories in parts of the backend
+test suite. Hosting behaviour, proxy-aware rate-limit behaviour, and additional
+concurrency and failure-path scenarios should be reviewed if the system is
+extended beyond this academic submission.
+
+## AI Accountability & Attribution
+
+ChatGPT and OpenAI Codex assisted with planning, requirements analysis, API
+design, implementation scaffolding, debugging, testing assistance, code review,
+and documentation. I made the project decisions, reviewed the generated work,
+and carried out the final local and production verification recorded in
+[`AI_LOG.md`](./AI_LOG.md). The log preserves which work was AI-assisted and
+which checks and design decisions I personally made.
+
+During development, I noticed that the four homepage feature cards would look more balanced in a two-column layout on desktop screens. I chose a 2×2 arrangement while keeping the cards stacked vertically on smaller screens to maintain readability and ease of navigation. This helped me understand how responsive design can improve both the visual appearance and usability of a website.
+
+This was my own frontend design decision. Codex assisted with the CSS implementation, and I personally verified the resulting desktop and mobile layouts.
+
+## Deployment configuration notes
+
+The live services are available at the [backend API](https://gridwatchgh-backend.onrender.com/api)
+and [frontend](https://mr-addo.github.io/gridwatchgh-frontend/). For a local
+or future Render web service, use the backend project directory as the service
+root, run `npm ci` during installation, and use `npm start` as the start
+command. Configure `NODE_ENV=production` and set `CORS_ORIGINS` to the exact
+deployed GitHub Pages origin. Render supplies the runtime `PORT`; do not
+hardcode it. Configure the health-check path as `/api/health`.
+
+Use the Render-provided PostgreSQL connection URL for `DATABASE_URL`; do not
+commit it or replace its TLS settings with an insecure configuration. Before
+changing `TRUST_PROXY_HOPS`, verify the deployed proxy topology rather than
+assuming a universal hop count.
